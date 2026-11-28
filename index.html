@@ -116,12 +116,13 @@ function render(){const m=document.getElementById('m');
  if(!db){m.innerHTML='<div class="c" style="text-align:center"><div class="big">☣️ TORNEIO APOCALIPSE</div><p class="mu">Acesso restrito a sobreviventes.</p><button class="b" onclick="login()">Entrar com Google</button></div>';return}
  const vis=TABS.filter(t=>!t[4]||isAdmin);if(!vis.some(t=>t[0]===tab))tab='home';
  document.getElementById('ttl').textContent=S.cfg.name;
- document.getElementById('sub').textContent=(isAdmin?'MODO ADMINISTRADOR':'MODO SOBREVIVENTE')+(loadErr?' · ⚠ '+loadErr:'');
+ document.getElementById('sub').textContent=(isAdmin?'MODO ADMINISTRADOR':'MODO SOBREVIVENTE')+(window.userEmail?' · '+window.userEmail:'')+(loadErr?' · ⚠ '+loadErr:'');
  document.getElementById('nv').innerHTML=vis.map(t=>`<button class="${t[0]===tab?'on':''}" onclick="tab='${t[0]}';render()">${t[1]}<br>${t[2]}</button>`).join('');
  const act=document.activeElement,keep=act&&act.id==='mi'?act.value:null;
  if(act&&(act.tagName==='INPUT'||act.tagName==='TEXTAREA')&&act.id!=='mi')return;
  m.innerHTML=vis.find(t=>t[0]===tab)[3]();
  if(keep!==null){const i=document.getElementById('mi');if(i){i.value=keep;i.focus()}}tick()}
+render();
 </script><script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import{getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -136,6 +137,6 @@ const dref=r=>({id:r.id,set:d=>setDoc(r,d),update:d=>updateDoc(r,d),delete:()=>d
 const mkQ=(c,ob,lm)=>({orderBy:(f,d)=>mkQ(c,[f,d],lm),limit:n=>mkQ(c,ob,n),onSnapshot:(a,b)=>onSnapshot(query(c,...(ob?[orderBy(ob[0],ob[1]||"asc")]:[]),...(lm?[limit(lm)]:[])),a,b)});
 const db={collection:n=>{const c=collection(fs,n);return{...mkQ(c),add:d=>addDoc(c,d),doc:id=>dref(doc(c,id))}},doc:p=>dref(doc(fs,p))};
 let started=false;
-onAuthStateChanged(auth,u=>{if(u&&!started){started=true;startApp(db,u.email===OWNER_EMAIL&&u.emailVerified)}});
+onAuthStateChanged(auth,u=>{if(u&&!started){started=true;window.userEmail=u.email;startApp(db,u.email===OWNER_EMAIL&&u.emailVerified)}});
 </script>
 </body></html>
