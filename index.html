@@ -1,0 +1,141 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>☣️ TORNEIO APOCALIPSE</title>
+<style>
+:root{color-scheme:dark;--bg:#050805;--pn:#0c140c;--ln:#1f3a1f;--g:#39ff14;--gm:#4b6b2f;--r:#ff3131;--t:#c8e6c0;--mu:#6f8a6a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--t);font:14px/1.4 "Courier New",ui-monospace,monospace}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px);animation:fl 6s infinite}
+@keyframes fl{0%,92%,100%{opacity:.6}94%{opacity:1}96%{opacity:.3}}
+header{padding:12px 14px;border-bottom:1px solid var(--ln);background:var(--pn);position:sticky;top:0;z-index:5}
+h1{margin:0;font-size:15px;color:var(--g);letter-spacing:1px;text-shadow:0 0 8px var(--g)}
+main{padding:12px 12px 80px;max-width:720px;margin:auto}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;overflow-x:auto;background:var(--pn);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom,0px);z-index:6}
+nav button{flex:1 0 auto;min-width:64px;background:none;border:0;color:var(--mu);padding:9px 6px;font:inherit;font-size:11px}
+nav button.on{color:var(--g);border-top:2px solid var(--g)}
+.c{background:var(--pn);border:1px solid var(--ln);border-radius:6px;padding:10px;margin:0 0 10px;animation:in .3s}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.st b{display:block;font-size:22px;color:var(--g)}.st span{color:var(--mu);font-size:11px}
+button.b,select,input,textarea{font:inherit;background:#0a110a;color:var(--t);border:1px solid var(--gm);border-radius:4px;padding:6px 9px}
+button.b{color:var(--g);cursor:pointer}button.b:active{background:var(--gm)}button.d{color:var(--r);border-color:var(--r)}
+input,textarea{width:100%}.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.bar{height:8px;background:#1a1a1a;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--g);transition:width .5s}
+.tag{font-size:11px;padding:1px 6px;border-radius:3px;border:1px solid var(--gm)}.dead{color:var(--r);border-color:var(--r)}
+.alert{background:#2a0505;border:1px solid var(--r);color:var(--r);padding:10px;border-radius:6px;margin-bottom:10px;animation:pl 1.2s infinite}
+@keyframes pl{50%{box-shadow:0 0 12px var(--r)}}
+h2{font-size:13px;color:var(--g);margin:14px 0 8px;text-transform:uppercase}.mu{color:var(--mu);font-size:12px}
+.msg{padding:4px 0;border-bottom:1px dotted var(--ln)}.big{font-size:20px;text-align:center;color:var(--g);text-shadow:0 0 12px var(--g)}
+</style></head><body>
+<header><h1 id="ttl">☣️ TORNEIO APOCALIPSE</h1><div class="mu" id="sub">SISTEMA OFICIAL DE OPERAÇÕES</div></header>
+<main id="m"><div class="c">Conectando ao QG…</div></main>
+<nav id="nv"></nav>
+<script>
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let db,user,isAdmin=false,tab='home',ch='geral',ready=false,loadErr='';
+const S={players:[],teams:[],missions:[],msgs:[],log:[],cfg:{name:'☣️ TORNEIO APOCALIPSE',hp:100,max:50,status:'espera',startedAt:0,endedAt:0,rules:'1. Respeite os outros jogadores.\n2. Sem hacks ou trapaças.\n3. Decisões do administrador são finais.',pts:{surv:100,mission:50,supply:20,rescue:30,win:500}}};
+const ls=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}},lset=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+let meP=ls('meP');
+const col=n=>db.collection(n),dat=d=>typeof d.data==='function'?d.data():d.data;
+function sub(n,q){(q||col(n)).onSnapshot(s=>{S[n]=s.docs.map(d=>({id:d.id,...dat(d)}));render()},e=>{loadErr=e.message||e.code;render()})}
+window.startApp=(d,adm)=>{db=d;isAdmin=adm;
+ ['players','teams','missions'].forEach(n=>sub(n));
+ sub('log',col('log').orderBy('ts','desc').limit(30));sub('msgs',col('msgs').orderBy('ts','desc').limit(80));
+ db.doc('config/main').onSnapshot(s=>{const ex=typeof s.exists==='function'?s.exists():s.exists;if(ex){const d=dat(s);S.cfg={...S.cfg,...d,pts:{...S.cfg.pts,...(d.pts||{})}}}ready=true;render()},e=>{loadErr=e.message});
+ setTimeout(()=>{ready=true;render()},4000);setInterval(tick,1000)};
+const w=async f=>{try{await f()}catch(e){alert('Erro: '+(e.message||e.code||e))}};
+const logE=t=>col('log').add({t,ts:Date.now()});
+const P=id=>S.players.find(p=>p.id===id),T=id=>S.teams.find(t=>t.id===id);
+const fmt=ms=>{ms=Math.max(0,ms|0)/1000|0;const h=ms/3600|0,m=ms%3600/60|0,s=ms%60;return[h,m,s].map(x=>String(x).padStart(2,'0')).join(':')};
+function tick(){const e=document.getElementById('tm');if(e){const c=S.cfg;e.textContent=c.status==='ativa'?fmt(Date.now()-c.startedAt):c.status==='encerrada'?fmt(c.endedAt-c.startedAt):'00:00:00'}}
+const saveCfg=o=>w(()=>db.doc('config/main').set({...S.cfg,...o}));
+/* ---- ações admin ---- */
+function addPlayer(){if(S.players.length>=S.cfg.max)return alert('Limite de participantes atingido.');const n=(prompt('Nome no Minecraft:')||'').trim();if(!n)return;if(S.players.some(p=>p.name.toLowerCase()===n.toLowerCase()))return alert('Nome já cadastrado.');
+ w(async()=>{await col('players').add({name:n.slice(0,32),team:'',hp:S.cfg.hp,status:'vivo',score:0,hist:[],ts:Date.now()});await logE('Novo sobrevivente: '+n)})}
+function hp(id,d){const p=P(id);let v=Math.max(0,Math.min(999,p.hp+d));const dead=v<=0;
+ w(async()=>{await col('players').doc(id).update({hp:v,status:dead?'eliminado':p.status==='eliminado'?'vivo':p.status,hist:[...(p.hist||[]).slice(-19),(d>0?'+':'')+d+' vida']});if(dead&&p.status!=='eliminado')await logE('☠ '+p.name+' foi eliminado')})}
+function pts(id,d,why){const p=P(id);w(()=>col('players').doc(id).update({score:p.score+d,hist:[...(p.hist||[]).slice(-19),(d>0?'+':'')+d+' pts '+(why||'')]}))}
+function elim(id){const p=P(id);w(async()=>{await col('players').doc(id).update({hp:0,status:'eliminado',hist:[...(p.hist||[]).slice(-19),'eliminado pelo admin']});await logE('☠ '+p.name+' foi eliminado')})}
+function rest(id){const p=P(id);w(async()=>{await col('players').doc(id).update({hp:S.cfg.hp,status:'vivo',hist:[...(p.hist||[]).slice(-19),'restaurado']});await logE('✚ '+p.name+' foi restaurado')})}
+function delP(id){if(confirm('Remover jogador?'))w(()=>col('players').doc(id).delete())}
+function setTeam(id,v){w(()=>col('players').doc(id).update({team:v}))}
+function addTeam(){const n=(prompt('Nome da equipe:')||'').trim();if(!n)return;const c=prompt('Cor (hex, ex: #39ff14):','#39ff14')||'#39ff14';w(()=>col('teams').add({name:n.slice(0,24),color:/^#[0-9a-f]{6}$/i.test(c)?c:'#39ff14',leader:''}))}
+function setLeader(id,v){w(()=>col('teams').doc(id).update({leader:v}))}
+function delT(id){if(confirm('Excluir equipe?'))w(async()=>{for(const p of S.players.filter(p=>p.team===id))await col('players').doc(p.id).update({team:''});await col('teams').doc(id).delete()})}
+function addMission(){const n=(prompt('Nome da missão:')||'').trim();if(!n)return;const d=prompt('Descrição:')||'';const df=prompt('Dificuldade (fácil/média/difícil):','média')||'média';const r=parseInt(prompt('Recompensa (pontos):','50'))||0;const tl=parseInt(prompt('Tempo limite (minutos):','30'))||0;
+ w(()=>col('missions').add({name:n,desc:d,diff:df,reward:r,limit:tl,status:'aberta',who:'',ts:Date.now()}))}
+function mWho(id,v){w(()=>col('missions').doc(id).update({who:v}))}
+function mDone(id,st){const m=S.missions.find(x=>x.id===id);w(async()=>{await col('missions').doc(id).update({status:st});
+ if(st==='concluída'&&m.who){const ids=m.who[0]==='p'?[m.who.slice(2)]:S.players.filter(p=>p.team===m.who.slice(2)).map(p=>p.id);for(const i of ids){const p=P(i);if(p)await col('players').doc(i).update({score:p.score+m.reward,hist:[...(p.hist||[]).slice(-19),'+'+m.reward+' missão '+m.name]})}}
+ await logE((st==='concluída'?'✔ Missão concluída: ':'✖ Missão falhou: ')+m.name)})}
+function delM(id){if(confirm('Excluir missão?'))w(()=>col('missions').doc(id).delete())}
+function sendMsg(kind){const i=document.getElementById('mi'),t=i.value.trim();if(!t)return;const by=isAdmin?'ADMIN':(P(meP)?.name||'Anônimo');
+ const c=kind==='alerta'?'alerta':ch;w(async()=>{await col('msgs').add({t:t.slice(0,300),ch:c,by,ts:Date.now()});i.value=''})}
+function startM(){if(confirm('Iniciar partida?'))saveCfg({status:'ativa',startedAt:Date.now(),endedAt:0}).then(()=>logE('☣ Apocalipse iniciado'))}
+function endM(){if(confirm('Encerrar partida e declarar vencedor?')){const top=[...S.players].sort((a,b)=>b.score-a.score)[0];saveCfg({status:'encerrada',endedAt:Date.now()}).then(async()=>{if(top){await col('players').doc(top.id).update({status:'vencedor',score:top.score+S.cfg.pts.win,hist:[...(top.hist||[]).slice(-19),'+'+S.cfg.pts.win+' vitória']});await logE('🏆 Vencedor: '+top.name)}})}}
+function resetM(){if(confirm('Voltar a partida para o estado de espera? (mantém jogadores)'))saveCfg({status:'espera',startedAt:0,endedAt:0})}
+function cfgForm(){const g=i=>document.getElementById(i).value;saveCfg({name:g('cn').slice(0,40),hp:+g('ch')||100,max:+g('cm')||50,rules:g('cr'),pts:{surv:+g('p1')||0,mission:+g('p2')||0,supply:+g('p3')||0,rescue:+g('p4')||0,win:+g('p5')||0}}).then(()=>alert('Configurações salvas.'))}
+function exp(){const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
+ const rows=['Posição,Jogador,Equipe,Status,Vida,Pontos',...[...S.players].sort((a,b)=>b.score-a.score).map((p,i)=>[i+1,q(p.name),q(T(p.team)?.name||''),p.status,p.hp,p.score].join(','))];
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.join('\n')],{type:'text/csv'}));a.download='resultados-torneio.csv';a.click()}
+/* ---- telas ---- */
+const stat=(n,l)=>`<div class="c st"><b>${n}</b><span>${l}</span></div>`;
+const tagE=p=>`<span class="tag ${p.status==='eliminado'?'dead':''}">${esc(p.status)}</span>`;
+function teamScore(t){return S.players.filter(p=>p.team===t.id).reduce((a,p)=>a+p.score,0)}
+function vHome(){const c=S.cfg,al=S.players.filter(p=>p.status!=='eliminado').length;
+ const a=S.msgs.find(m=>m.ch==='alerta'&&Date.now()-m.ts<600000);
+ let h=a?`<div class="alert">🚨 ALERTA: ${esc(a.t)}</div>`:'';
+ if(c.status==='encerrada'){const w0=[...S.players].sort((x,y)=>y.score-x.score)[0];h+=`<div class="c"><div class="big">🏆 VENCEDOR<br>${esc(w0?.name||'—')}</div><div class="mu" style="text-align:center">${w0?w0.score+' pts':''}</div></div>`}
+ h+=`<div class="c"><div class="mu">STATUS DO APOCALIPSE</div><div class="big">${c.status==='ativa'?'☣ EM ANDAMENTO':c.status==='encerrada'?'ENCERRADO':'AGUARDANDO INÍCIO'}</div><div class="big" id="tm">00:00:00</div></div>
+ <div class="grid">${stat(S.players.length,'PARTICIPANTES')}${stat(S.teams.length,'EQUIPES')}${stat(al,'VIVOS')}${stat(S.players.length-al,'ELIMINADOS')}</div>
+ <h2>Registro de eventos</h2><div class="c">${S.log.length?S.log.map(l=>`<div class="msg">${new Date(l.ts).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})} — ${esc(l.t)}</div>`).join(''):'<span class="mu">Sem eventos.</span>'}</div>`;
+ if(isAdmin)h+=`<div class="row">${c.status!=='ativa'?'<button class="b" onclick="startM()">▶ Iniciar</button>':'<button class="b d" onclick="endM()">■ Encerrar</button>'}<button class="b" onclick="resetM()">↺ Reiniciar</button><button class="b" onclick="exp()">⬇ Exportar CSV</button></div>`;
+ return h}
+function vPlayers(){const pt=S.cfg.pts;let h=isAdmin?'<button class="b" onclick="addPlayer()">+ Jogador</button>':`<div class="c"><div class="mu">Quem é você?</div><select onchange="meP=this.value;lset('meP',meP);render()"><option value="">—</option>${S.players.map(p=>`<option value="${p.id}" ${p.id===meP?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>`;
+ h+=S.players.map(p=>{const t=T(p.team),ad=isAdmin?`<div class="row"><button class="b" onclick="hp('${p.id}',-10)">-10 ❤</button><button class="b" onclick="hp('${p.id}',10)">+10 ❤</button><button class="b" onclick="pts('${p.id}',${pt.surv},'sobreviveu')">+${pt.surv} sobreviveu</button><button class="b" onclick="pts('${p.id}',${pt.supply},'suprimentos')">+${pt.supply} supr.</button><button class="b" onclick="pts('${p.id}',${pt.rescue},'resgate')">+${pt.rescue} resgate</button>
+ ${p.status==='eliminado'?`<button class="b" onclick="rest('${p.id}')">✚ Restaurar</button>`:`<button class="b d" onclick="elim('${p.id}')">☠ Eliminar</button>`}<button class="b d" onclick="delP('${p.id}')">🗑</button>
+ <select onchange="setTeam('${p.id}',this.value)"><option value="">sem equipe</option>${S.teams.map(x=>`<option value="${x.id}" ${x.id===p.team?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div>`:'';
+ return`<div class="c"><b>🧟 ${esc(p.name)}</b> ${tagE(p)} ${t?`<span class="tag" style="color:${esc(t.color)}">${esc(t.name)}</span>`:''}<span style="float:right;color:var(--g)">${p.score} pts</span>
+ <div class="bar" style="margin-top:6px"><i style="width:${Math.min(100,p.hp/S.cfg.hp*100)}%"></i></div><div class="mu">❤ ${p.hp} · ID ${p.id.slice(0,5).toUpperCase()}</div>
+ <details><summary class="mu">histórico</summary>${(p.hist||[]).slice().reverse().map(x=>`<div class="mu">${esc(x)}</div>`).join('')||'<div class="mu">vazio</div>'}</details>${ad}</div>`}).join('')||'<div class="c mu">Nenhum jogador cadastrado.</div>';return h}
+function vTeams(){let h=isAdmin?'<button class="b" onclick="addTeam()">+ Equipe</button>':'';
+ return h+S.teams.map(t=>{const m=S.players.filter(p=>p.team===t.id);return`<div class="c" style="border-left:4px solid ${esc(t.color)}"><b style="color:${esc(t.color)}">${esc(t.name)}</b><span style="float:right">${teamScore(t)} pts</span>
+ <div class="mu">Líder: ${esc(P(t.leader)?.name||'—')}</div><div>${m.map(p=>esc(p.name)+(p.status==='eliminado'?' ☠':'')).join(', ')||'<span class="mu">sem integrantes</span>'}</div>
+ ${isAdmin?`<div class="row"><select onchange="setLeader('${t.id}',this.value)"><option value="">líder…</option>${m.map(p=>`<option value="${p.id}" ${p.id===t.leader?'selected':''}>${esc(p.name)}</option>`).join('')}</select><button class="b d" onclick="delT('${t.id}')">🗑</button></div>`:''}</div>`}).join('')||'<div class="c mu">Nenhuma equipe.</div>'}
+function vMissions(){let h=isAdmin?'<button class="b" onclick="addMission()">+ Missão</button>':'';
+ return h+S.missions.map(m=>`<div class="c"><b>🎯 ${esc(m.name)}</b> <span class="tag ${m.status==='falhou'?'dead':''}">${esc(m.status)}</span><div class="mu">${esc(m.desc)}</div><div class="mu">Dificuldade: ${esc(m.diff)} · +${m.reward} pts · ${m.limit?m.limit+' min':'sem limite'} · Resp.: ${esc(m.who?(m.who[0]==='p'?P(m.who.slice(2))?.name:T(m.who.slice(2))?.name)||'—':'—')}</div>
+ ${isAdmin?`<div class="row"><select onchange="mWho('${m.id}',this.value)"><option value="">responsável…</option>${S.teams.map(t=>`<option value="t:${t.id}" ${m.who==='t:'+t.id?'selected':''}>Equipe ${esc(t.name)}</option>`).join('')}${S.players.map(p=>`<option value="p:${p.id}" ${m.who==='p:'+p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select>${m.status==='aberta'?`<button class="b" onclick="mDone('${m.id}','concluída')">✔</button><button class="b d" onclick="mDone('${m.id}','falhou')">✖</button>`:''}<button class="b d" onclick="delM('${m.id}')">🗑</button></div>`:''}</div>`).join('')||'<div class="c mu">Sem missões.</div>'}
+function vChat(){const mt=P(meP)?.team,opts=[['geral','Geral'],...(isAdmin?S.teams.map(t=>[t.id,'Equipe '+t.name]):mt?[[mt,'Minha equipe']]:[])];
+ if(!opts.some(o=>o[0]===ch))ch='geral';
+ const ms=S.msgs.filter(m=>m.ch===ch||m.ch==='alerta').sort((a,b)=>b.ts-a.ts);
+ return`<div class="row"><select onchange="ch=this.value;render()">${opts.map(o=>`<option value="${esc(o[0])}" ${o[0]===ch?'selected':''}>${esc(o[1])}</option>`).join('')}</select></div><div class="row"><input id="mi" maxlength="300" placeholder="Mensagem…" style="flex:1"><button class="b" onclick="sendMsg()">Enviar</button>${isAdmin?'<button class="b d" onclick="sendMsg(\'alerta\')">🚨 Alerta</button>':''}</div>
+ <div class="c" style="margin-top:10px">${ms.map(m=>`<div class="msg" style="${m.ch==='alerta'?'color:var(--r)':''}"><b>${m.ch==='alerta'?'🚨 ':''}${esc(m.by)}</b> <span class="mu">${new Date(m.ts).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</span><br>${esc(m.t)}</div>`).join('')||'<span class="mu">Sem mensagens.</span>'}</div>`}
+function vRank(){const pl=[...S.players].sort((a,b)=>b.score-a.score),md=['🥇','🥈','🥉'];
+ return'<h2>Individual</h2>'+pl.map((p,i)=>`<div class="c" style="${i<3?'border-color:var(--g)':''}">${md[i]||i+1+'.'} ${esc(p.name)} ${tagE(p)}<b style="float:right;color:var(--g)">${p.score}</b></div>`).join('')+'<h2>Equipes</h2>'+[...S.teams].sort((a,b)=>teamScore(b)-teamScore(a)).map((t,i)=>`<div class="c" style="border-left:4px solid ${esc(t.color)}">${md[i]||i+1+'.'} ${esc(t.name)}<b style="float:right;color:var(--g)">${teamScore(t)}</b></div>`).join('')}
+function vRules(){return`<div class="c" style="white-space:pre-wrap">${esc(S.cfg.rules)}</div>`}
+function vCfg(){const c=S.cfg,p=c.pts,f=(i,l,v)=>`<div class="mu">${l}</div><input id="${i}" value="${esc(v)}">`;
+ return`<div class="c">${f('cn','Nome do torneio',c.name)}${f('ch','Vida inicial',c.hp)}${f('cm','Limite de participantes',c.max)}${f('p1','Pts: sobreviver rodada',p.surv)}${f('p2','Pts: missão (padrão)',p.mission)}${f('p3','Pts: suprimentos',p.supply)}${f('p4','Pts: resgate',p.rescue)}${f('p5','Pts: vitória',p.win)}<div class="mu">Regras</div><textarea id="cr" rows="5">${esc(c.rules)}</textarea><div class="row"><button class="b" onclick="cfgForm()">Salvar</button></div></div>`}
+const TABS=[['home','🏠','Início',vHome],['pl','🧟','Jogadores',vPlayers],['tm','🛡','Equipes',vTeams],['ms','🎯','Missões',vMissions],['ch','💬','Chat',vChat],['rk','🏆','Ranking',vRank],['ru','📜','Regras',vRules],['cf','⚙','Config',vCfg,1]];
+function render(){const m=document.getElementById('m');
+ if(!db){m.innerHTML='<div class="c" style="text-align:center"><div class="big">☣️ TORNEIO APOCALIPSE</div><p class="mu">Acesso restrito a sobreviventes.</p><button class="b" onclick="login()">Entrar com Google</button></div>';return}
+ const vis=TABS.filter(t=>!t[4]||isAdmin);if(!vis.some(t=>t[0]===tab))tab='home';
+ document.getElementById('ttl').textContent=S.cfg.name;
+ document.getElementById('sub').textContent=(isAdmin?'MODO ADMINISTRADOR':'MODO SOBREVIVENTE')+(loadErr?' · ⚠ '+loadErr:'');
+ document.getElementById('nv').innerHTML=vis.map(t=>`<button class="${t[0]===tab?'on':''}" onclick="tab='${t[0]}';render()">${t[1]}<br>${t[2]}</button>`).join('');
+ const act=document.activeElement,keep=act&&act.id==='mi'?act.value:null;
+ if(act&&(act.tagName==='INPUT'||act.tagName==='TEXTAREA')&&act.id!=='mi')return;
+ m.innerHTML=vis.find(t=>t[0]===tab)[3]();
+ if(keep!==null){const i=document.getElementById('mi');if(i){i.value=keep;i.focus()}}tick()}
+</script><script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import{getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import{getFirestore,collection,doc,addDoc,setDoc,updateDoc,deleteDoc,onSnapshot,query,orderBy,limit}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+/* ====== PREENCHA AQUI ====== */
+const OWNER_EMAIL="minecraftnaotirw@gmail.com";
+const firebaseConfig={apiKey:"AIzaSyBD80fOr039k40MBDtV4hAaGgaYS44uqAE",authDomain:"apocalipse-zombie-6a214.firebaseapp.com",projectId:"apocalipse-zombie-6a214",appId:"1:663516322478:web:b55c1f9001d5cb6f402b3f"};
+/* =========================== */
+const app=initializeApp(firebaseConfig),auth=getAuth(app),fs=getFirestore(app);
+window.login=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>alert("Erro no login: "+e.message));
+const dref=r=>({id:r.id,set:d=>setDoc(r,d),update:d=>updateDoc(r,d),delete:()=>deleteDoc(r),onSnapshot:(a,b)=>onSnapshot(r,a,b)});
+const mkQ=(c,ob,lm)=>({orderBy:(f,d)=>mkQ(c,[f,d],lm),limit:n=>mkQ(c,ob,n),onSnapshot:(a,b)=>onSnapshot(query(c,...(ob?[orderBy(ob[0],ob[1]||"asc")]:[]),...(lm?[limit(lm)]:[])),a,b)});
+const db={collection:n=>{const c=collection(fs,n);return{...mkQ(c),add:d=>addDoc(c,d),doc:id=>dref(doc(c,id))}},doc:p=>dref(doc(fs,p))};
+let started=false;
+onAuthStateChanged(auth,u=>{if(u&&!started){started=true;startApp(db,u.email===OWNER_EMAIL&&u.emailVerified)}});
+</script>
+</body></html>
