@@ -125,14 +125,17 @@ function render(){const m=document.getElementById('m');
 render();
 </script><script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import{getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import{getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import{getFirestore,collection,doc,addDoc,setDoc,updateDoc,deleteDoc,onSnapshot,query,orderBy,limit}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 /* ====== PREENCHA AQUI ====== */
 const OWNER_EMAIL="minecraftnaotirw@gmail.com";
 const firebaseConfig={apiKey:"AIzaSyBD80fOr039k40MBDtV4hAaGgaYS44uqAE",authDomain:"apocalipse-zombie-6a214.firebaseapp.com",projectId:"apocalipse-zombie-6a214",appId:"1:663516322478:web:b55c1f9001d5cb6f402b3f"};
 /* =========================== */
 const app=initializeApp(firebaseConfig),auth=getAuth(app),fs=getFirestore(app);
-window.login=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>alert("Erro no login: "+e.message));
+const MSG={"auth/unauthorized-domain":"Dominio nao autorizado. No Firebase: Authentication > Settings > Authorized domains > adicione "+location.hostname,"auth/popup-closed-by-user":"A janela de login foi fechada antes de terminar.","auth/operation-not-allowed":"O login com Google nao esta ativado no Firebase.","auth/network-request-failed":"Sem internet ou conexao bloqueada."};
+const showErr=e=>{const t=MSG[e.code]||("Erro de login: "+(e.code||e.message));document.getElementById("sub").textContent="⚠ "+t;alert(t)};
+window.login=async()=>{const p=new GoogleAuthProvider();try{await signInWithPopup(auth,p)}catch(e){if(e.code==="auth/popup-blocked"||e.code==="auth/operation-not-supported-in-this-environment"){try{await signInWithRedirect(auth,p)}catch(x){showErr(x)}}else showErr(e)}};
+getRedirectResult(auth).catch(showErr);
 const dref=r=>({id:r.id,set:d=>setDoc(r,d),update:d=>updateDoc(r,d),delete:()=>deleteDoc(r),onSnapshot:(a,b)=>onSnapshot(r,a,b)});
 const mkQ=(c,ob,lm)=>({orderBy:(f,d)=>mkQ(c,[f,d],lm),limit:n=>mkQ(c,ob,n),onSnapshot:(a,b)=>onSnapshot(query(c,...(ob?[orderBy(ob[0],ob[1]||"asc")]:[]),...(lm?[limit(lm)]:[])),a,b)});
 const db={collection:n=>{const c=collection(fs,n);return{...mkQ(c),add:d=>addDoc(c,d),doc:id=>dref(doc(c,id))}},doc:p=>dref(doc(fs,p))};
